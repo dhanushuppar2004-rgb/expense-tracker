@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FamilyFin - Setup</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f; --bg2: #12121a; --bg3: #1a1a26; --card: #16161f;
+            --border: rgba(255,255,255,0.07); --accent: #7c6cfa; --accent2: #fa6c8c;
+            --text: #e8e8f0; --text2: #8888a8; --radius: 16px; --radius-sm: 10px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .setup-wrap { width: 100%; max-width: 560px; }
+        .logo { text-align: center; margin-bottom: 40px; }
+        .logo h1 { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo p { color: var(--text2); margin-top: 8px; font-size: 15px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; }
+        .section-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+        .member-row { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+        .form-control { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; }
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        select.form-control option { background: var(--bg2); }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #9c8cff); color: white; width: 100%; justify-content: center; padding: 14px; font-size: 15px; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+        .remove-btn { background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.2); color: #f43f5e; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+        .add-btn { background: rgba(124,108,250,0.1); border: 1px dashed rgba(124,108,250,0.4); color: var(--accent); border-radius: var(--radius-sm); padding: 10px; width: 100%; cursor: pointer; font-size: 13px; font-family: 'DM Sans'; margin-bottom: 24px; }
+        .add-btn:hover { background: rgba(124,108,250,0.2); }
+        .info-box { background: rgba(124,108,250,0.08); border: 1px solid rgba(124,108,250,0.2); border-radius: var(--radius-sm); padding: 14px; font-size: 13px; color: var(--text2); margin-bottom: 24px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <div class="setup-wrap">
+        <div class="logo">
+            <h1>FamilyFin ✨</h1>
+            <p>Smart family expense tracking with AI insights</p>
+        </div>
+        <div class="card">
+            <div class="section-title">👨‍👩‍👧 Add Your Family Members</div>
+            <div class="info-box">
+                Add all family members who will be tracking expenses. You can always add more later from the Members page.
+            </div>
+            <form method="POST" action="/setup">
+                <div id="members-container">
+                    <div class="member-row">
+                        <input type="text" name="member_name[]" class="form-control" placeholder="e.g. Dad / Mom / John" required>
+                        <select name="member_role[]" class="form-control" style="width:140px;flex-shrink:0">
+                            <option value="Admin">Admin</option>
+                            <option value="Member">Member</option>
+                            <option value="Child">Child</option>
+                        </select>
+                    </div>
+                    <div class="member-row">
+                        <input type="text" name="member_name[]" class="form-control" placeholder="e.g. Mom / Wife / Jane">
+                        <select name="member_role[]" class="form-control" style="width:140px;flex-shrink:0">
+                            <option value="Admin">Admin</option>
+                            <option value="Member" selected>Member</option>
+                            <option value="Child">Child</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="add-btn" onclick="addMember()">+ Add another member</button>
+                <button type="submit" class="btn btn-primary">🚀 Start Tracking Expenses</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        function addMember() {
+            const container = document.getElementById('members-container');
+            const row = document.createElement('div');
+            row.className = 'member-row';
+            row.innerHTML = `
+                <input type="text" name="member_name[]" class="form-control" placeholder="Member name">
+                <select name="member_role[]" class="form-control" style="width:140px;flex-shrink:0">
+                    <option value="Admin">Admin</option>
+                    <option value="Member" selected>Member</option>
+                    <option value="Child">Child</option>
+                </select>
+                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(row);
+        }
+    </script>
+</body>
+</html>

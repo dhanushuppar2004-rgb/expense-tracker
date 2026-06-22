@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div style="margin-bottom:24px">
+    <p style="color:var(--text2);font-size:14px">{{ now.strftime('%B %Y') }} Overview</p>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid grid-4" style="margin-bottom:24px">
+    <div class="stat-card fade-in" style="--accent-color:#7c6cfa">
+        <div class="stat-label">Total Spent</div>
+        <div class="stat-value" style="color:var(--accent)">₹{{ "%.0f"|format(total_spent) }}</div>
+        <div class="stat-sub">This month</div>
+    </div>
+    <div class="stat-card fade-in" style="--accent-color:#fa6c8c;animation-delay:0.1s">
+        <div class="stat-label">Transactions</div>
+        <div class="stat-value" style="color:var(--accent2)">{{ recent|length }}</div>
+        <div class="stat-sub">Recent entries</div>
+    </div>
+    <div class="stat-card fade-in" style="--accent-color:#6cfabc;animation-delay:0.2s">
+        <div class="stat-label">Categories</div>
+        <div class="stat-value" style="color:var(--accent3)">{{ cat_totals|length }}</div>
+        <div class="stat-sub">Active this month</div>
+    </div>
+    <div class="stat-card fade-in" style="--accent-color:#fabc6c;animation-delay:0.3s">
+        <div class="stat-label">Family Members</div>
+        <div class="stat-value" style="color:var(--accent4)">{{ members|length }}</div>
+        <div class="stat-sub">Tracking expenses</div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:24px">
+    <!-- Daily Trend -->
+    <div class="card">
+        <div class="card-title">7-Day Spending Trend</div>
+        <canvas id="trendChart" height="180"></canvas>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="card">
+        <div class="card-title">Category Breakdown</div>
+        {% if cat_totals %}
+            {% for cat_id, cat in cat_totals.items() %}
+            <div style="margin-bottom:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                    <span style="font-size:13px;font-weight:500">{{ cat.icon }} {{ cat.name }}</span>
+                    <span style="font-size:13px;color:var(--text2)">₹{{ "%.0f"|format(cat.total) }}</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" style="width:{{ (cat.total / total_spent * 100)|round|int if total_spent > 0 else 0 }}%;background:{{ cat.color }}"></div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align:center;padding:40px 0;color:var(--text2)">
+                <div style="font-size:32px;margin-bottom:8px">📊</div>
+                <p style="font-size:13px">No expenses this month</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <!-- Member Spending -->
+    <div class="card">
+        <div class="card-title">Member Spending</div>
+        {% for member in members %}
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div style="width:36px;height:36px;border-radius:50%;background:{{ member.avatar_color }};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0">
+                {{ member.name[0].upper() }}
+            </div>
+            <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                    <span style="font-size:13px;font-weight:500">{{ member.name }}</span>
+                    <span style="font-size:13px;color:var(--text2)">₹{{ "%.0f"|format(member_totals.get(member.id, 0)) }}</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" style="width:{{ (member_totals.get(member.id, 0) / total_spent * 100)|round|int if total_spent > 0 else 0 }}%;background:{{ member.avatar_color }}"></div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Recent Expenses -->
+    <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between">
+            <span>Recent Expenses</span>
+            <a href="/expenses" style="color:var(--accent);font-size:12px;text-decoration:none">View all →</a>
+        </div>
+        {% if recent %}
+            {% for exp in recent[:6] %}
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+                <div style="width:36px;height:36px;border-radius:var(--radius-sm);background:{{ exp.category.color }}22;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">
+                    {{ exp.category.icon }}
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ exp.title }}</div>
+                    <div style="font-size:11px;color:var(--text2)">{{ exp.member.name }} · {{ exp.date.strftime('%d %b') }}</div>
+                </div>
+                <div style="font-size:14px;font-weight:600;color:var(--accent2)">₹{{ "%.0f"|format(exp.amount) }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align:center;padding:40px 0;color:var(--text2)">
+                <div style="font-size:32px;margin-bottom:8px">💸</div>
+                <p style="font-size:13px">No expenses yet. Add your first!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const daily = {{ daily|tojson }};
+const ctx = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: daily.map(d => d.date),
+        datasets: [{
+            data: daily.map(d => d.total),
+            backgroundColor: 'rgba(124,108,250,0.3)',
+            borderColor: '#7c6cfa',
+            borderWidth: 2,
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888a8', font: { size: 11 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888a8', font: { size: 11 }, callback: v => '₹'+v } }
+        }
+    }
+});
+</script>
+{% endblock %}

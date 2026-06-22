@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Family Members{% endblock %}
+{% block topbar_actions %}
+<button class="btn btn-ghost" onclick="document.getElementById('addMemberModal').classList.add('open')">+ Add Member</button>
+{% endblock %}
+{% block content %}
+
+<div class="grid grid-3">
+    {% for item in member_data %}
+    <div class="card" style="text-align:center;position:relative" id="member-card-{{ item.member.id }}">
+        <button onclick="deleteMember({{ item.member.id }})" style="position:absolute;top:12px;right:12px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.2);border-radius:6px;color:var(--danger);cursor:pointer;padding:4px 8px;font-size:11px">✕</button>
+        <div style="width:64px;height:64px;border-radius:50%;background:{{ item.member.avatar_color }};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;margin:0 auto 16px;color:white">
+            {{ item.member.name[0].upper() }}
+        </div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px">{{ item.member.name }}</div>
+        <div style="margin-bottom:20px">
+            <span class="badge" style="background:{{ item.member.avatar_color }}22;color:{{ item.member.avatar_color }}">{{ item.member.role }}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
+                <div style="font-size:11px;color:var(--text2);margin-bottom:4px">This Month</div>
+                <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent)">₹{{ "%.0f"|format(item.month_total) }}</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
+                <div style="font-size:11px;color:var(--text2);margin-bottom:4px">All Time</div>
+                <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent2)">₹{{ "%.0f"|format(item.all_time) }}</div>
+            </div>
+        </div>
+        <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px;text-align:left">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Top Category</div>
+            <div style="font-size:13px;font-weight:500">{{ item.top_category }}</div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--text2)">{{ item.expense_count }} total expenses</div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal-overlay" id="addMemberModal">
+    <div class="modal" style="width:400px">
+        <div class="modal-title">👤 Add Family Member</div>
+        <div class="form-group">
+            <label class="form-label">Name</label>
+            <input type="text" class="form-control" id="newMemberName" placeholder="e.g. John">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Role</label>
+            <select class="form-control" id="newMemberRole">
+                <option value="Admin">Admin</option>
+                <option value="Member" selected>Member</option>
+                <option value="Child">Child</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal('addMemberModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="addMember()">Add Member</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function addMember() {
+    const name = document.getElementById('newMemberName').value.trim();
+    const role = document.getElementById('newMemberRole').value;
+    if (!name) { showToast('Enter a name', 'error'); return; }
+    const res = await fetch('/add_member', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ name, role })
+    });
+    const data = await res.json();
+    if (data.success) { showToast('Member added!', 'success'); setTimeout(() => location.reload(), 800); }
+}
+async function deleteMember(id) {
+    if (!confirm('Delete this member and all their expenses?')) return;
+    const res = await fetch(`/delete_member/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) { document.getElementById(`member-card-${id}`).remove(); showToast('Member removed', 'success'); }
+}
+</script>
+{% endblock %}
